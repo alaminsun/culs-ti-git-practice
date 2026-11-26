@@ -27,7 +27,7 @@ Expect the remote `origin` pointing at your fork, and the branch `main`.
 1. Make one small edit to `CHECKPOINT.md`, as it asks.
 2. Inspect it with `git status --short` and `git diff -- CHECKPOINT.md`.
 3. Stage it with `git add CHECKPOINT.md` and read `git diff --cached -- CHECKPOINT.md`.
-4. Commit it with a message that names the change, then `git push origin main`.
+4. Commit it with a message that names the change `git commit -m "your-commit-message"`, then `git push origin main`.
 5. Open the commit on GitHub and show your partner the exact lines it contains.
 
 ## Next lab: Janet and a DFA
