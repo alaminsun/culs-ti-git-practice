@@ -3,8 +3,8 @@
 
 (def start :even)
 (def transitions
-  {:even {}  # TODO: one transition for byte 48 and one for byte 49
-   :odd  {}})
+  {:even {48 :even 49 :odd}  # TODO: one transition for byte 48 and one for byte 49
+   :odd  {48 :odd 49 :even}})
 
 (defn step [state byte]
   (def next-state (get (get transitions state) byte))
@@ -13,12 +13,13 @@
     next-state))
 
 (defn final-state [input]
-  # TODO: use var, each, step and set, then return the final state.
-  (error "Complete final-state"))
+  (var state start)
+  (each byte input 
+    (set state (step state byte)))
+  state)
 
 (defn accepts? [input]
-  # TODO: compare the returned state with :even.
-  (error "Complete accepts?"))
+  (= (final-state input) :even))
 
 (assert (= true (accepts? "")) "empty input")
 (assert (= true (accepts? "0")) "zero preserves even")
