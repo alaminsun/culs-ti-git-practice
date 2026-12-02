@@ -5,12 +5,52 @@
 # escapes and durations with captures inside the grammar, so that :main
 # captures exactly one value: the finished dictionary.
 
+
 (def grammar
   (peg/compile
     ~{:S (some " ")
       :_ (any " ")
-      # TODO: the other rules from the spec.
-      :main (error (constant "TODO: grammar"))}))
+
+      # End of a word
+      :word-end (look (+ " " -1))
+
+      # Digits and positive ID
+      :digit (range "09")
+      :id (number (* (range "19")
+                     (any :digit)
+                     :word-end) 10)
+
+      # Time: HH:MM
+      :hour (number
+              (+ (* "2" (range "03"))
+                 (* (range "01") :digit)) 10)
+
+      :minute (number
+                (* (range "05") :digit) 10)
+
+      :time (/ (* :hour ":" :minute :word-end)
+               ,(fn [h m]
+                  {:hour h :minute m}))
+
+      # Stop command
+      :stop
+        (+ (/ (* "stop" :word-end
+                  :S "at" :word-end :S :time)
+               ,(fn [time]
+                  {:command :stop :time time}))
+
+           (* "stop" :word-end
+              (constant {:command :stop})))
+
+      # Done command
+      :done
+        (/ (* "done" :word-end :S :id)
+           ,(fn [id]
+              {:command :done :id id}))
+
+      # Match the entire input
+      :main (* :_ (+ :stop :done) :_ -1)}))
+
 
 (defn parse
   "The command `line` as a dictionary, or nil when it is not a command."
