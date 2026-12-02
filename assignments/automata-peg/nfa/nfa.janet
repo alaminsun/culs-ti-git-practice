@@ -21,16 +21,42 @@
 
   next-states)
 
+
+(defn epsilon-closure [nfa states]
+  (def result @[])
+  (def epsilon (or (get nfa :epsilon) {}))
+
+  (each state states
+    (unless (find (fn [s] (= s state)) result)
+      (array/push result state)))
+
+  (var index 0)
+
+  (while (< index (length result))
+    (def current (get result index))
+
+    (each target (or (get epsilon current) [])
+      (unless (find (fn [s] (= s target)) result)
+        (array/push result target)))
+
+    (set index (+ index 1)))
+
+  result)
+
+
+
 (defn nfa-accepts?
   "True when nfa accepts input, false otherwise."
   [nfa input]
 
-  (var current [(get nfa :start)])
+  (var current
+    (epsilon-closure nfa [(get nfa :start)]))
 
   (each byte input
     (if (find (fn [symbol] (= symbol byte))
               (get nfa :alphabet))
-      (set current (move nfa current byte))
+      (set current
+        (epsilon-closure nfa (move nfa current byte)))
       (set current [])))
 
   (not (nil?
@@ -39,6 +65,7 @@
         (find (fn [s] (= s state))
               (get nfa :accepting)))
       current))))
+
 
 
 
@@ -64,7 +91,9 @@
   [nfa]
 
   (def alphabet (get nfa :alphabet))
-  (def start (subset-key nfa [(get nfa :start)]))
+  (def start
+    (subset-key nfa
+      (epsilon-closure nfa [(get nfa :start)])))
 
   (def states @[start])
   (def accepting @[])
@@ -84,7 +113,9 @@
 
     (each byte alphabet
       (def next-state
-        (subset-key nfa (move nfa current byte)))
+        (subset-key nfa
+          (epsilon-closure nfa
+            (move nfa current byte))))
 
       (put row byte next-state)
 
@@ -131,5 +162,30 @@
 
 
 # Bonus: ε-NFAs for a*b* and for a+ | b+, over {a, b}.
-(def a-star-b-star nil) # TODO (bonus)
-(def a-plus-or-b-plus nil) # TODO (bonus)
+
+(def a-star-b-star
+  {:states [:s0 :s1]
+   :alphabet [97 98]
+   :start :s0
+   :accepting [:s1]
+   :transitions
+     {:s0 {97 [:s0]}
+      :s1 {98 [:s1]}}
+   :epsilon
+     {:s0 [:s1]}})
+
+
+(def a-plus-or-b-plus
+  {:states [:t0 :t1 :t2 :t3 :t4]
+   :alphabet [97 98]
+   :start :t0
+   :accepting [:t3 :t4]
+   :transitions
+     {:t0 {}
+      :t1 {97 [:t3]}
+      :t2 {98 [:t4]}
+      :t3 {97 [:t3]}
+      :t4 {98 [:t4]}}
+   :epsilon
+     {:t0 [:t1 :t2]}})
+
