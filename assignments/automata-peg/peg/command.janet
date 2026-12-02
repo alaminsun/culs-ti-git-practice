@@ -76,6 +76,39 @@
       :time (/ (* :hour ":" :minute :word-end)
                ,(fn [h m]
                   {:hour h :minute m}))
+        
+      
+      # Date parser: YYYY-MM-DD
+      :year (number
+              (* :digit :digit :digit :digit) 10)
+
+      :month (number
+              (+ (* "0" (range "19"))
+                  (* "1" (range "02"))) 10)
+
+      :day (number
+            (+ (* "0" (range "19"))
+                (* (range "12") :digit)
+                (* "3" (range "01"))) 10)
+
+      :date (/ (* :year "-" :month "-" :day :word-end)
+              ,(fn [y m d]
+                  {:year y :month m :day d}))
+
+
+      # Duration parser
+      :amount (number (some :digit) 10)
+
+      :duration
+        (+ (/ (* :amount "h" :amount "m" :word-end)
+              ,(fn [h m]
+                  (+ (* h 60) m)))
+
+          (/ (* :amount "h" :word-end)
+              ,(fn [h]
+                  (* h 60)))
+
+          (* :amount "m" :word-end))
 
       # Stop command
       :stop
@@ -126,8 +159,48 @@
              :tags tags})))
 
 
+    # Optional due date with optional time
+    :due-clause
+      (group
+        (+ (* :S "due" :word-end :S :date
+              (+ (* :S "at" :word-end :S :time)
+                ""))
+          ""))
+
+    # Optional duration
+    :for-clause
+      (group
+        (+ (* :S "for" :word-end :S :duration)
+          ""))
+
+
+    # Add command
+    :add
+      (/ (* "add" :word-end :S
+            :title
+            :tags
+            :due-clause
+            :for-clause)
+
+     ,(fn [title tags due duration]
+        (def result
+          @{:command :add
+            :title title
+            :tags tags})
+
+        (when (> (length due) 0)
+          (put result :date (get due 0)))
+
+        (when (> (length due) 1)
+          (put result :time (get due 1)))
+
+        (when (> (length duration) 0)
+          (put result :duration (get duration 0)))
+
+        result))
+
       # Match the entire input
-      :main (* :_ (+ :stop :done :list :start) :_ -1)}))
+      :main (* :_ (+ :stop :done :list :start :add) :_ -1)}))
 
 
 (defn parse
