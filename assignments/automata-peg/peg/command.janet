@@ -28,6 +28,37 @@
       # Zero or more tags
       :tags (group (any (* :S :tag)))
 
+      # Reserved keywords
+      :reserved (* (+ "due" "at" "for") :word-end)
+
+      # A single bare word
+      :bare-word
+        (* (not (+ "#" :reserved))
+          (some (* (not (set " \"")) 1)))
+
+      # Bare title with one or more words
+      :bare-title
+        (capture (* :bare-word
+                    (any (* :S :bare-word))))
+
+      
+# Characters allowed inside quoted titles
+:quoted-char
+  (+ (* "\\\"" (constant "\""))
+     (* "\\\\" (constant "\\"))
+     (capture (* (not (set "\"\\")) 1)))
+
+# Quoted title
+:quoted-title
+  (* "\""
+     (% (some :quoted-char))
+     "\""
+     :word-end)
+
+# Both title formats
+:title (+ :quoted-title :bare-title)
+
+
       # Optional list range
       :list-range
         (+ (* "today" :word-end (constant :today))
@@ -76,9 +107,27 @@
                   {:command :list
                   :tags tags})))
 
+# Start command
+:start
+  (+ (/ (* "start" :word-end :S
+            :title :tags
+            :S "at" :word-end :S :time)
+         ,(fn [title tags time]
+            {:command :start
+             :title title
+             :tags tags
+             :time time}))
+
+     (/ (* "start" :word-end :S
+            :title :tags)
+         ,(fn [title tags]
+            {:command :start
+             :title title
+             :tags tags})))
+
 
       # Match the entire input
-      :main (* :_ (+ :stop :done :list) :_ -1)}))
+      :main (* :_ (+ :stop :done :list :start) :_ -1)}))
 
 
 (defn parse
