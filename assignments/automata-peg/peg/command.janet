@@ -20,6 +20,20 @@
                      (any :digit)
                      :word-end) 10)
 
+      # Tag parser
+      :tag (* "#"
+              (capture (some (+ (range "az") :digit "-")))
+              :word-end)
+
+      # Zero or more tags
+      :tags (group (any (* :S :tag)))
+
+      # Optional list range
+      :list-range
+        (+ (* "today" :word-end (constant :today))
+          (* "week" :word-end (constant :week))
+          (* "all" :word-end (constant :all)))
+
       # Time: HH:MM
       :hour (number
               (+ (* "2" (range "03"))
@@ -47,9 +61,24 @@
         (/ (* "done" :word-end :S :id)
            ,(fn [id]
               {:command :done :id id}))
+        
+      # List command
+      :list
+        (+ (/ (* "list" :word-end
+                  :S :list-range :tags)
+              ,(fn [range-value tags]
+                  {:command :list
+                  :range range-value
+                  :tags tags}))
+
+          (/ (* "list" :word-end :tags)
+              ,(fn [tags]
+                  {:command :list
+                  :tags tags})))
+
 
       # Match the entire input
-      :main (* :_ (+ :stop :done) :_ -1)}))
+      :main (* :_ (+ :stop :done :list) :_ -1)}))
 
 
 (defn parse
