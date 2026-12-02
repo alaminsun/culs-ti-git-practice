@@ -52,10 +52,18 @@ are unreachable.
 
 5. Bonus only: what is the ε-closure, and where in `nfa-accepts?` and `nfa->dfa` did you have to apply it?
 
-   Answer:
+   Answer: The epsilon-closure of a set of states includes the
+original states and all states reachable through
+epsilon-transitions without consuming any input.
+
+In nfa-accepts?, I apply epsilon-closure to the initial
+state and after processing each input symbol.
+
+In nfa->dfa, I apply epsilon-closure when creating the
+initial subset and after each transition to a new subset.
 
 Sources and help used (if any):
 - Course materials and assignment README files.
 - ChatGPT (OpenAI): guidance on NFA implementation,
-  subset construction, Janet code, debugging,
-  and theoretical explanations.
+  subset construction, epsilon-closure, Janet code,
+  debugging, and theoretical explanations.
